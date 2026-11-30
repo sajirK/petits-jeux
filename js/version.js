@@ -4,8 +4,8 @@
   else root.APP_VERSION = factory();
 })(typeof self !== "undefined" ? self : this, function () {
   return {
-    version: "2.1.0",
-    date: "2026-11-23",
-    notes: ["Niveau Expert 👑 dans tous les jeux, nouveau jeu « Les langues » (anglais, allemand, espagnol), voix plus calme"],
+    version: "2.1.1",
+    date: "2026-11-30",
+    notes: ["Trois nouveaux jeux : Cuisine des Animaux, Pompiers de la Forêt, Super Vétérinaire"],
   };
 });

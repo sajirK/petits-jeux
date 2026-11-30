@@ -1,5 +1,9 @@
 # Journal des versions
 
+## 2.1.1 — 2026-11-30
+
+- Trois nouveaux jeux : Cuisine des Animaux, Pompiers de la Forêt, Super Vétérinaire
+
 ## 2.1.0 — 2026-11-23
 
 - Niveau Expert 👑 dans tous les jeux, nouveau jeu « Les langues » (anglais, allemand, espagnol), voix plus calme
