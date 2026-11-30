@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>La Cuisine des Animaux</title>
+  <link rel="stylesheet" href="../../css/common.css?v=2.1.0" />
+  <link rel="stylesheet" href="../../css/tokens.css?v=2.1.0" />
+  <link rel="stylesheet" href="../../css/kit.css?v=2.1.0" />
+  <style>
+    .kitchen { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--s-2); padding: 4px; }
+    @media (orientation: landscape) { .kitchen { flex-direction: row; justify-content: center; gap: var(--s-3); } }
+    .client-zone { display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; }
+    @media (orientation: landscape) { .client-zone { max-width: 28vw; } }
+    .face { font-size: clamp(64px, 16vmin, 110px); line-height: 1; filter: drop-shadow(0 6px 8px rgba(0,0,0,0.12)); }
+    .face.arrive { animation: arrive 0.7s var(--ease-out); }
+    .face.happy { animation: bounceHappy 0.6s var(--ease-bounce); }
+    .face.eat { animation: munch 0.22s ease-in-out 8; }
+    @keyframes arrive { from { transform: translateX(-60vw) rotate(-8deg); opacity: 0; } }
+    @keyframes bounceHappy { 0%,100%{transform:scale(1)} 40%{transform:scale(1.18)} 70%{transform:scale(0.95)} }
+    @keyframes munch { 50% { transform: scale(1.12, 0.88); } }
+    .bubble { background: var(--c-paper); border-radius: var(--r-md); padding: 8px 12px; box-shadow: var(--sh-1); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; cursor: pointer; max-width: 80vw; font-size: clamp(15px, 3.4vmin, 20px); color: var(--c-ink); border: 0; }
+    .bubble .recipe-icon { font-size: 28px; }
+    .steps-row { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; justify-content: center; }
+    .step-chip { width: 42px; height: 42px; border-radius: 50%; background: #f1f3f5; display: grid; place-items: center; font-size: 22px; position: relative; }
+    .step-chip.now { background: #fff3bf; box-shadow: 0 0 0 3px #fcc419; transform: scale(1.12); }
+    .step-chip.done { background: var(--c-success-soft); }
+    .step-chip.done::after { content: "✓"; position: absolute; right: -4px; bottom: -5px; font-size: 16px; font-weight: bold; color: var(--c-success); }
+    .work-zone { flex: 1; min-height: 0; min-width: 0; align-self: stretch; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+    .plate { width: clamp(160px, 38vmin, 240px); height: clamp(160px, 38vmin, 240px); border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff 0%, #f1f3f5 55%, #dee2e6 100%); box-shadow: inset 0 0 0 10px #e9ecef, var(--sh-2); display: grid; place-items: center; position: relative; }
+    .plate.ready { animation: plateReady 0.5s var(--ease-bounce); }
+    @keyframes plateReady { 40% { transform: scale(1.08); } }
+    .plate-content { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; align-items: center; max-width: 85%; padding: 8px; font-size: clamp(28px, 7vmin, 42px); }
+    .plate-content .item { animation: popIn 0.35s var(--ease-bounce); }
+    @keyframes popIn { from { transform: scale(0); opacity: 0; } }
+    .action-btn { display: none; padding: 12px 22px; border-radius: var(--r-pill); background: #ffd43b; border: none; font-size: clamp(18px, 4.2vmin, 24px); font-weight: 700; box-shadow: var(--sh-2); cursor: pointer; animation: pulseAction 1.2s ease-in-out infinite; }
+    .action-btn.show { display: inline-flex; align-items: center; gap: 8px; }
+    @keyframes pulseAction { 50% { transform: scale(1.06); box-shadow: 0 0 0 6px rgba(255,212,59,0.35); } }
+    .kitbag { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 10px; background: var(--c-paper); border-radius: var(--r-lg); box-shadow: var(--sh-1); max-width: min(96vw, 520px); }
+    @media (orientation: landscape) { .kitbag { max-width: 260px; flex-direction: column; } }
+    .tool { width: clamp(58px, 12vmin, 78px); height: clamp(58px, 12vmin, 78px); border-radius: 50%; background: var(--c-paper); box-shadow: var(--sh-2); font-size: clamp(28px, 6.5vmin, 40px); display: grid; place-items: center; touch-action: none; cursor: grab; border: 0; }
+    .tool.lifted { opacity: 0.25; transform: scale(0.88); }
+    .tool.glow { animation: glow 1.1s ease-in-out infinite; }
+    @keyframes glow { 50% { transform: translateY(-5px) scale(1.07); box-shadow: 0 0 0 6px #ffd43b, var(--sh-2); } }
+    .ghost { position: fixed; z-index: 900; font-size: 58px; pointer-events: none; transform: translate(-50%, -60%) scale(1.1); filter: drop-shadow(0 10px 8px rgba(0,0,0,0.22)); }
+    .ghost.back { transition: left 0.28s var(--ease-out), top 0.28s var(--ease-out), opacity 0.28s; opacity: 0.15; }
+    .steam { position: absolute; font-size: 28px; pointer-events: none; animation: steamUp 1.1s ease-out forwards; }
+    @keyframes steamUp { to { transform: translateY(-50px) scale(1.4); opacity: 0; } }
+    .confetti-star { position: fixed; pointer-events: none; z-index: 960; font-size: 28px; animation: starFly 0.9s ease-out forwards; }
+    @keyframes starFly { to { transform: translate(var(--dx), -80px) rotate(180deg) scale(1.5); opacity: 0; } }
+  </style>
+</head>
+<body>
+  <script src="../../js/common.js?v=2.1.0"></script>
+  <script src="../../js/kit/levels.js?v=2.1.0"></script>
+  <script src="../../js/kit/kit.js?v=2.1.0"></script>
+  <script src="logic.js?v=2.1.0"></script>
+  <script>
+    const C = CuisineLogic;
+    let session = null;
+    let ctx = null;
+
+    function el(tag, cls, html) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (html != null) n.innerHTML = html;
+      return n;
+    }
+
+    function buildKitchen(round, patient, tray) {
+      const recipe = patient.recipe;
+      ctx = { round, patient, tray, step: 0, busy: false, toolEls: {} };
+
+      const kitchen = el("div", "kitchen");
+      const clientZone = el("div", "client-zone");
+      const face = el("div", "face arrive", patient.animal.e);
+      const bubble = el("button", "bubble");
+      bubble.setAttribute("aria-label", "Réécouter la commande");
+      bubble.innerHTML = `<span class="recipe-icon">${recipe.icon}</span><span>${recipe.say}</span>`;
+      bubble.addEventListener("click", () => round.say(recipe.say));
+
+      const stepsRow = el("div", "steps-row");
+      recipe.steps.forEach((s, i) => {
+        const chip = el("div", "step-chip" + (i === 0 ? " now" : ""));
+        if (s.tool) chip.textContent = C.INGREDIENTS[s.tool].e;
+        else if (s.action === "cook") chip.textContent = "🔥";
+        else if (s.action === "mix") chip.textContent = "🥄";
+        else chip.textContent = "🔪";
+        stepsRow.appendChild(chip);
+      });
+      ctx.stepsRow = stepsRow;
+      clientZone.append(face, bubble, stepsRow);
+      ctx.face = face;
+
+      const work = el("div", "work-zone");
+      const plate = el("div", "plate");
+      const content = el("div", "plate-content");
+      plate.appendChild(content);
+      ctx.plate = plate;
+      ctx.content = content;
+      const actionBtn = el("button", "action-btn");
+      actionBtn.addEventListener("click", () => doAction(round));
+      ctx.actionBtn = actionBtn;
+      work.append(plate, actionBtn);
+
+      const kit = el("div", "kitbag");
+      tray.forEach((id) => {
+        const ing = C.INGREDIENTS[id];
+        const t = el("button", "tool", ing.e);
+        t.setAttribute("aria-label", ing.name);
+        t.dataset.tool = id;
+        kit.appendChild(t);
+        ctx.toolEls[id] = t;
+        enableDrag(t, round);
+      });
+
+      kitchen.append(clientZone, work, kit);
+      round.stage.innerHTML = "";
+      round.stage.appendChild(kitchen);
+      updateGlow();
+      const first = recipe.steps[0];
+      if (first.say) setTimeout(() => round.say(first.say), 600);
+    }
+
+    function updateGlow() {
+      const step = ctx.patient.recipe.steps[ctx.step];
+      Object.values(ctx.toolEls).forEach((t) => t.classList.remove("glow"));
+      if (!step) return;
+      if (step.tool && ctx.round.level <= 2) {
+        const node = ctx.toolEls[step.tool];
+        if (node) node.classList.add("glow");
+      }
+      ctx.stepsRow.querySelectorAll(".step-chip").forEach((chip, i) => {
+        chip.classList.toggle("now", i === ctx.step);
+        chip.classList.toggle("done", i < ctx.step);
+      });
+      if (step && !step.tool) {
+        const labels = { cook: "🔥 Cuire !", mix: "🥄 Mélanger !", cut: "🔪 Couper !" };
+        ctx.actionBtn.textContent = labels[step.action] || "Go !";
+        ctx.actionBtn.classList.add("show");
+      } else {
+        ctx.actionBtn.classList.remove("show");
+      }
+    }
+
+    function enableDrag(toolEl, round) {
+      const onDown = (e) => {
+        if (ctx.busy) return;
+        e.preventDefault();
+        const pt = e.touches ? e.touches[0] : e;
+        const startX = pt.clientX, startY = pt.clientY;
+        let moved = false;
+        toolEl.classList.add("lifted");
+        const ghost = el("div", "ghost", toolEl.textContent);
+        ghost.style.left = startX + "px";
+        ghost.style.top = startY + "px";
+        document.body.appendChild(ghost);
+
+        const onMove = (ev) => {
+          const p = ev.touches ? ev.touches[0] : ev;
+          if (Math.hypot(p.clientX - startX, p.clientY - startY) > 8) moved = true;
+          ghost.style.left = p.clientX + "px";
+          ghost.style.top = p.clientY + "px";
+        };
+        const onUp = (ev) => {
+          document.removeEventListener("pointermove", onMove);
+          document.removeEventListener("pointerup", onUp);
+          document.removeEventListener("touchmove", onMove);
+          document.removeEventListener("touchend", onUp);
+          const p = (ev.changedTouches && ev.changedTouches[0]) || ev;
+          const plateRect = ctx.plate.getBoundingClientRect();
+          const inside = p.clientX >= plateRect.left && p.clientX <= plateRect.right &&
+                         p.clientY >= plateRect.top && p.clientY <= plateRect.bottom;
+          if (inside && moved) tryPlace(toolEl.dataset.tool, round);
+          ghost.classList.add("back");
+          const tr = toolEl.getBoundingClientRect();
+          ghost.style.left = (tr.left + tr.width / 2) + "px";
+          ghost.style.top = (tr.top + tr.height / 2) + "px";
+          setTimeout(() => { ghost.remove(); toolEl.classList.remove("lifted"); }, 280);
+        };
+        document.addEventListener("pointermove", onMove);
+        document.addEventListener("pointerup", onUp);
+        document.addEventListener("touchmove", onMove, { passive: false });
+        document.addEventListener("touchend", onUp);
+      };
+      toolEl.addEventListener("pointerdown", onDown);
+      toolEl.addEventListener("touchstart", onDown, { passive: false });
+    }
+
+    function tryPlace(toolId, round) {
+      const step = ctx.patient.recipe.steps[ctx.step];
+      if (!step || step.tool !== toolId) {
+        round.miss(ctx.plate, "Ce n'est pas le bon ingrédient !");
+        return;
+      }
+      ctx.content.appendChild(el("span", "item", C.INGREDIENTS[toolId].e));
+      if (window.Jeux && Jeux.play) Jeux.play("ok");
+      advance(round);
+    }
+
+    function doAction(round) {
+      const step = ctx.patient.recipe.steps[ctx.step];
+      if (!step || step.tool) return;
+      ctx.busy = true;
+      ctx.actionBtn.classList.remove("show");
+      if (step.action === "cook") {
+        for (let i = 0; i < 5; i++) {
+          const s = el("div", "steam", "💨");
+          s.style.left = (30 + Math.random() * 40) + "%";
+          s.style.top = "20%";
+          s.style.animationDelay = (i * 0.12) + "s";
+          ctx.plate.appendChild(s);
+          setTimeout(() => s.remove(), 1200);
+        }
+        ctx.plate.classList.add("ready");
+        setTimeout(() => ctx.plate.classList.remove("ready"), 600);
+      } else if (step.action === "mix") {
+        ctx.content.style.transition = "transform 0.6s";
+        ctx.content.style.transform = "rotate(360deg)";
+        setTimeout(() => { ctx.content.style.transform = ""; }, 650);
+      }
+      if (window.Jeux && Jeux.play) Jeux.play("ok");
+      setTimeout(() => { ctx.busy = false; advance(round); }, 700);
+    }
+
+    function advance(round) {
+      ctx.step++;
+      updateGlow();
+      const recipe = ctx.patient.recipe;
+      if (ctx.step >= recipe.steps.length) finishDish(round);
+      else if (recipe.steps[ctx.step].say) setTimeout(() => round.say(recipe.steps[ctx.step].say), 350);
+    }
+
+    function finishDish(round) {
+      ctx.busy = true;
+      ctx.face.classList.remove("arrive");
+      ctx.face.classList.add("happy");
+      setTimeout(() => { ctx.face.classList.remove("happy"); ctx.face.classList.add("eat"); }, 500);
+      for (let i = 0; i < 8; i++) {
+        const s = el("div", "confetti-star", "⭐");
+        s.style.left = (40 + Math.random() * 20) + "vw";
+        s.style.top = "45vh";
+        s.style.setProperty("--dx", ((Math.random() - 0.5) * 120) + "px");
+        s.style.animationDelay = (i * 0.06) + "s";
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 1000);
+      }
+      const thanks = ["Miam ! Merci !", "C'est délicieux !", "Oh merci beaucoup !", "Youpi, j'adore ça !"];
+      setTimeout(() => round.win(ctx.face, thanks[Math.floor(Math.random() * thanks.length)]), 900);
+    }
+
+    Kit.game({
+      id: "cuisine",
+      title: "La Cuisine des Animaux",
+      icon: "🍳",
+      bg: "linear-gradient(180deg, #fff9db 0%, #fff3bf 45%, #ffe8a3 100%)",
+      instruction: () => "Les animaux ont faim ! Prépare leurs plats en glissant les bons ingrédients dans l'ordre.",
+      levels: C.LEVELS,
+      start(round) {
+        if (round.index === 0) session = C.session(round.level);
+        const patient = session.patients[round.index];
+        buildKitchen(round, patient, C.trayFor(patient.recipe, round.level));
+      },
+    });
+  </script>
+</body>
+</html>

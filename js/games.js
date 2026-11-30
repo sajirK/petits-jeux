@@ -55,7 +55,10 @@
     { id: "couleurs", title: "Les Couleurs", emoji: "🌈", skill: "decouvrir", ages: [3, 5], color: "#ffadad" },
     { id: "formes", title: "Les Formes", emoji: "🔺", skill: "decouvrir", ages: [3, 5], color: "#fdffb6" },
     { id: "docteur", title: "Le Docteur des animaux", emoji: "🩺", skill: "decouvrir", ages: [3, 7], color: "#a8dadc" },
+    { id: "veterinaire", title: "Le Super Vétérinaire", emoji: "🐄", skill: "decouvrir", ages: [3, 8], color: "#b2f2bb", isNew: true },
+    { id: "cuisine", title: "La Cuisine des Animaux", emoji: "🍳", skill: "decouvrir", ages: [3, 8], color: "#fff3bf", isNew: true },
     // Agilité
+    { id: "pompiers", title: "Les Pompiers de la Forêt", emoji: "🚒", skill: "agilite", ages: [4, 8], color: "#ffc9c9", isNew: true },
     { id: "bulles", title: "Les Bulles", emoji: "🫧", skill: "agilite", ages: [3, 5], color: "#7fd3ff" },
     { id: "taupe", title: "Tape la Taupe", emoji: "🐹", skill: "agilite", ages: [3, 6], color: "#f6bd60" },
     { id: "fruits", title: "Tranche les Fruits", emoji: "🍉", skill: "agilite", ages: [4, 8], color: "#ff8fa3" },
