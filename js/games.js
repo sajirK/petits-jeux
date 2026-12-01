@@ -34,6 +34,7 @@
     { id: "tours", title: "La Tour des Nombres", emoji: "🧱", skill: "compter", ages: [4, 7], color: "#ffb4a2" },
     { id: "calcul", title: "Les Calculs malins", emoji: "➕", skill: "compter", ages: [5, 8], color: "#9bf6ff" },
     { id: "pizzeria", title: "La Pizzeria", titleWithName: "La Pizzeria de {prenom}", emoji: "🍕", skill: "compter", ages: [4, 7], color: "#ffbf69" },
+    { id: "marche", title: "Le Marché", emoji: "🛒", skill: "compter", ages: [4, 8], color: "#ffe8cc", isNew: true },
     // Réfléchir
     { id: "memoire", title: "Memory des animaux", emoji: "🐶", skill: "logique", ages: [3, 7], color: "#b5e48c" },
     { id: "suites", title: "Les Suites logiques", emoji: "🧩", skill: "logique", ages: [4, 8], color: "#cdb4db" },
@@ -41,6 +42,10 @@
     { id: "melodie", title: "La Mémoire Musicale", emoji: "🎵", skill: "logique", ages: [4, 8], color: "#b8c0ff" },
     { id: "robot", title: "Le Petit Robot", emoji: "🤖", skill: "logique", ages: [5, 8], color: "#b8f2e6" },
     { id: "glacier", title: "Le Glacier", emoji: "🍦", skill: "logique", ages: [4, 7], color: "#ffc8dd" },
+    { id: "laverie", title: "La Laverie des habits", emoji: "🧺", skill: "logique", ages: [3, 7], color: "#e7f5ff", isNew: true },
+    { id: "train", title: "Le Train des formes", emoji: "🚂", skill: "logique", ages: [3, 7], color: "#d0ebff", isNew: true },
+    { id: "orchestre", title: "L’Orchestre des animaux", emoji: "🥁", skill: "logique", ages: [4, 8], color: "#b8c0ff", isNew: true },
+    { id: "aquarium", title: "L’Aquarium", emoji: "🐠", skill: "logique", ages: [3, 7], color: "#a5d8ff", isNew: true },
     // Émotions
     { id: "emotion-visage", title: "Devine l'émotion", emoji: "😊", skill: "emotions", ages: [3, 6], color: "#ffe066" },
     { id: "respire", title: "Respire avec moi", emoji: "🎈", skill: "emotions", ages: [3, 8], color: "#a5d8ff" },
@@ -51,6 +56,7 @@
     { id: "monde", isNew: true, title: "Le tour du monde des animaux", emoji: "🌍", skill: "decouvrir", ages: [4, 8], color: "#c5f6fa" },
     { id: "horloge", isNew: true, title: "Quelle heure est-il ?", emoji: "🕐", skill: "decouvrir", ages: [5, 8], color: "#fff3bf" },
     { id: "saisons", isNew: true, title: "Les saisons et la météo", emoji: "🌦️", skill: "decouvrir", ages: [3, 7], color: "#d0ebff" },
+    { id: "habits", title: "La Météo magique", emoji: "🧥", skill: "decouvrir", ages: [3, 7], color: "#a5d8ff", isNew: true },
     { id: "jardin", isNew: true, title: "Mon jardin", emoji: "🌻", skill: "decouvrir", ages: [3, 7], color: "#d3f9d8" },
     { id: "couleurs", title: "Les Couleurs", emoji: "🌈", skill: "decouvrir", ages: [3, 5], color: "#ffadad" },
     { id: "formes", title: "Les Formes", emoji: "🔺", skill: "decouvrir", ages: [3, 5], color: "#fdffb6" },

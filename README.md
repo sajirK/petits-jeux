@@ -42,6 +42,7 @@ Les jeux sont rangés par **compétence** et par **âge** (3 à 8 ans). L’enfa
 | 🧱 La Tour des Nombres | 4-7 ans | `games/tours` |
 | ➕ Les Calculs malins | 5 ans et + | `games/calcul` |
 | 🍕 La Pizzeria | 4-7 ans | `games/pizzeria` |
+| 🛒 Le Marché | 4 ans et + | `games/marche` |
 
 ### 🧩 Réfléchir
 
@@ -53,6 +54,10 @@ Les jeux sont rangés par **compétence** et par **âge** (3 à 8 ans). L’enfa
 | 🎵 La Mémoire Musicale | 4 ans et + | `games/melodie` |
 | 🤖 Le Petit Robot | 5 ans et + | `games/robot` |
 | 🍦 Le Glacier | 4-7 ans | `games/glacier` |
+| 🧺 La Laverie des habits | 3-7 ans | `games/laverie` |
+| 🚂 Le Train des formes | 3-7 ans | `games/train` |
+| 🥁 L’Orchestre des animaux | 4 ans et + | `games/orchestre` |
+| 🐠 L’Aquarium | 3-7 ans | `games/aquarium` |
 
 ### 💛 Mes émotions
 
@@ -74,6 +79,7 @@ Les jeux sont rangés par **compétence** et par **âge** (3 à 8 ans). L’enfa
 | 🌍 Le tour du monde des animaux | 4-8 ans | `games/monde` |
 | 🕐 Quelle heure est-il ? | 5-8 ans | `games/horloge` |
 | 🌦️ Les saisons et la météo | 3-7 ans | `games/saisons` |
+| 🧥 La Météo magique | 3-7 ans | `games/habits` |
 | 🌻 Mon jardin | 3-7 ans | `games/jardin` |
 
 ### ⚡ Agilité

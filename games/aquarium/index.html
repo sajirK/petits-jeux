@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>L’Aquarium</title>
+  <link rel="stylesheet" href="../../css/common.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/tokens.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/kit.css?v=2.1.1" />
+  <style>
+    .tank { flex: 1; min-height: 0; width: min(96vw, 700px); background: linear-gradient(180deg, #74c0fc 0%, #4dabf7 40%, #1c7ed6 100%); border-radius: var(--r-lg); display: flex; flex-direction: column; align-items: center; justify-content: space-around; padding: 12px; position: relative; overflow: hidden; }
+    .fish-row { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; }
+    .fish { font-size: clamp(52px, 14vmin, 96px); line-height: 1; transition: transform 0.3s; cursor: default; position: relative; }
+    .fish.eat { animation: munch 0.4s ease 3; }
+    .fish.no { animation: shake 0.4s ease; }
+    @keyframes munch { 50% { transform: scale(1.15) rotate(8deg); } }
+    @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    .bubble-say { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 12px; padding: 2px 8px; font-size: 14px; white-space: nowrap; box-shadow: var(--sh-1); opacity: 0; transition: opacity 0.3s; }
+    .fish.show-want .bubble-say { opacity: 1; }
+    .foods { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; padding: 10px; }
+    .food { width: clamp(64px, 15vmin, 92px); height: clamp(64px, 15vmin, 92px); border-radius: 50%; background: #fff; box-shadow: var(--sh-2); font-size: clamp(32px, 8vmin, 52px); display: grid; place-items: center; cursor: grab; }
+    .hint-text { color: #fff; font-size: clamp(16px, 4vmin, 22px); text-align: center; text-shadow: 0 1px 2px rgba(0,0,0,0.3); min-height: 1.4em; }
+  </style>
+</head>
+<body>
+  <script src="../../js/common.js?v=2.1.1"></script>
+  <script src="../../js/kit/levels.js?v=2.1.1"></script>
+  <script src="../../js/kit/kit.js?v=2.1.1"></script>
+  <script src="logic.js?v=2.1.1"></script>
+  <script>
+    const AL = AquariumLogic;
+
+    function start(round) {
+      const el = Kit.ui.el;
+      const s = AL.setup(round.level);
+      let remaining = s.fish.reduce((n, f) => n + f.bitesLeft, 0);
+
+      const tank = el("div", "tank");
+      const hint = el("div", "hint-text", "Donne à chaque poisson ce qu'il aime !");
+      const fishRow = el("div", "fish-row");
+      const foods = el("div", "foods");
+      tank.append(hint, fishRow, foods);
+      round.stage.appendChild(tank);
+
+      const fishEls = s.fish.map((f) => {
+        const d = el("div", "fish", f.e);
+        const bub = el("div", "bubble-say", AL.FOODS[f.wants].e);
+        d.appendChild(bub);
+        d.onclick = () => {
+          d.classList.add("show-want");
+          round.say(`${f.name} veut ${AL.FOODS[f.wants].name}`);
+          round.timeout(() => d.classList.remove("show-want"), 2000);
+        };
+        fishRow.appendChild(d);
+        return { data: f, el: d };
+      });
+
+      s.foods.forEach((fid) => {
+        const food = AL.FOODS[fid];
+        const btn = el("button", "food", food.e);
+        btn.setAttribute("aria-label", food.name);
+        const tryFeed = (targetFish) => {
+          if (!targetFish || targetFish.data.bitesLeft <= 0) return false;
+          if (AL.isCorrect(targetFish.data, fid)) {
+            targetFish.data.bitesLeft--;
+            targetFish.el.classList.add("eat");
+            Jeux.sounds.success();
+            round.burst(targetFish.el, { count: 12, emoji: "💖" });
+            remaining--;
+            round.say("Miam !");
+            if (targetFish.data.bitesLeft <= 0) {
+              targetFish.el.style.opacity = "0.5";
+            }
+            if (remaining <= 0) {
+              round.timeout(() => round.win(tank, "Tous les poissons ont mangé !", { delay: 800 }), 900);
+            }
+            return true;
+          } else {
+            targetFish.el.classList.add("no");
+            round.miss(targetFish.el, `${targetFish.data.name} ne veut pas ça !`);
+            round.timeout(() => targetFish.el.classList.remove("no"), 500);
+            return false;
+          }
+        };
+
+        Kit.drag(btn, {
+          ghost: food.e,
+          onDrop: (pt) => {
+            const hit = fishEls.find((fe) => fe.data.bitesLeft > 0 && Kit.over(fe.el, pt, 30));
+            return tryFeed(hit);
+          },
+          onTap: () => {
+            // Sur tap : nourrir le premier poisson qui veut ça et qui a encore faim
+            const target = fishEls.find((fe) => fe.data.bitesLeft > 0 && AL.isCorrect(fe.data, fid));
+            if (target) tryFeed(target);
+            else {
+              const any = fishEls.find((fe) => fe.data.bitesLeft > 0);
+              if (any) tryFeed(any); // montera l'erreur
+            }
+          },
+        });
+        foods.appendChild(btn);
+      });
+
+      round.setHintTarget(() => {
+        const hungry = fishEls.find((fe) => fe.data.bitesLeft > 0);
+        if (!hungry) return null;
+        const foodBtn = [...foods.children].find((b) => b.getAttribute("aria-label") === AL.FOODS[hungry.data.wants].name);
+        return foodBtn ? { from: foodBtn, to: hungry.el } : hungry.el;
+      });
+
+      if (round.index === 0) round.say("Chaque poisson a faim ! Donne-lui le bon aliment.");
+    }
+
+    Kit.game({
+      id: "aquarium",
+      title: "L’Aquarium",
+      icon: "🐠",
+      bg: "linear-gradient(180deg, #a5d8ff, #74c0fc)",
+      instruction: () => "Chaque poisson veut un aliment différent. Glisse-lui le bon !",
+      levels: AL.LEVELS,
+      start,
+    });
+  </script>
+</body>
+</html>

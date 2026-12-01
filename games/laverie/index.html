@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>La Laverie des habits</title>
+  <link rel="stylesheet" href="../../css/common.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/tokens.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/kit.css?v=2.1.1" />
+  <style>
+    .laundry { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 700px; }
+    .pile { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 70px; padding: 8px; background: rgba(255,255,255,0.4); border-radius: var(--r-lg); }
+    .cloth { width: clamp(56px, 12vmin, 78px); height: clamp(56px, 12vmin, 78px); border-radius: 14px; background: #fff; box-shadow: var(--sh-2); font-size: clamp(28px, 7vmin, 44px); display: grid; place-items: center; cursor: grab; border: 4px solid transparent; }
+    .baskets { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .basket { min-width: clamp(90px, 20vmin, 130px); min-height: 100px; border-radius: var(--r-lg); border: 4px dashed #adb5bd; display: flex; flex-direction: column; align-items: center; padding: 6px; gap: 4px; transition: background var(--t-med); }
+    .basket.hot { background: rgba(81, 207, 102, 0.2); border-color: var(--c-success); }
+    .basket .label { font-size: 14px; font-weight: 700; }
+    .basket .items { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+    .machine { font-size: clamp(60px, 14vmin, 100px); cursor: pointer; transition: transform 0.3s; }
+    .machine.run { animation: spin 1.2s linear; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .line { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 60px; }
+    .btn { padding: 10px 22px; border-radius: 999px; background: #51cf66; color: #fff; font-weight: 700; border: none; cursor: pointer; box-shadow: var(--sh-2); font-size: 17px; }
+    .btn:disabled { opacity: 0.4; }
+    .msg { min-height: 1.3em; text-align: center; }
+  </style>
+</head>
+<body>
+  <script src="../../js/common.js?v=2.1.1"></script>
+  <script src="../../js/kit/levels.js?v=2.1.1"></script>
+  <script src="../../js/kit/kit.js?v=2.1.1"></script>
+  <script src="logic.js?v=2.1.1"></script>
+  <script>
+    const LL = LaverieLogic;
+
+    function start(round) {
+      const el = Kit.ui.el;
+      const s = LL.setup(round.level);
+      const cfg = LL.LEVELS[round.level];
+      let phase = "sort";
+      const baskets = {};
+      s.colors.forEach((c) => { baskets[c.id] = []; });
+      if (s.whiteRule) baskets["blanc"] = [];
+
+      const root = el("div", "laundry");
+      const msg = el("div", "msg", "Trie les habits par couleur !");
+      const pile = el("div", "pile");
+      const basketsEl = el("div", "baskets");
+      const machine = el("div", "machine", "🧺");
+      const line = el("div", "line");
+      const nextBtn = el("button", "btn", "Mettre dans la machine");
+      nextBtn.style.display = cfg.machine ? "block" : "none";
+      nextBtn.disabled = true;
+
+      root.append(msg, pile, basketsEl, machine, line, nextBtn);
+      round.stage.appendChild(root);
+
+      const basketEls = {};
+      const allCols = s.whiteRule ? [...s.colors, { id: "blanc", name: "blanc", hex: "#f8f9fa", e: "⚪" }] : s.colors;
+      allCols.forEach((c) => {
+        const b = el("div", "basket");
+        b.innerHTML = `<div class="label">${c.e || "⚪"} ${c.name}</div><div class="items"></div>`;
+        b.style.borderColor = c.hex || "#adb5bd";
+        basketEls[c.id] = b;
+        basketsEl.appendChild(b);
+      });
+
+      const remaining = [...s.items];
+      const clothEls = {};
+
+      function renderPile() {
+        pile.innerHTML = "";
+        remaining.forEach((it) => {
+          const d = el("div", "cloth", it.e);
+          d.style.borderColor = it.hex;
+          clothEls[it.id] = d;
+          const put = (colorId) => {
+            const idx = remaining.findIndex((x) => x.id === it.id);
+            if (idx < 0) return false;
+            remaining.splice(idx, 1);
+            baskets[colorId].push(it);
+            d.remove();
+            const itemsDiv = basketEls[colorId].querySelector(".items");
+            const mini = el("span", "", it.e);
+            mini.style.fontSize = "22px";
+            itemsDiv.appendChild(mini);
+            Jeux.sounds.pop();
+            checkReady();
+            return true;
+          };
+          Kit.drag(d, {
+            ghost: it.e,
+            onMove: (pt) => {
+              Object.entries(basketEls).forEach(([, bel]) => {
+                bel.classList.toggle("hot", Kit.over(bel, pt, 18));
+              });
+            },
+            onDrop: (pt) => {
+              Object.values(basketEls).forEach((bel) => bel.classList.remove("hot"));
+              const hit = Object.entries(basketEls).find(([, bel]) => Kit.over(bel, pt, 18));
+              if (!hit) return false;
+              const colorId = hit[0];
+              if (it.isWhite && colorId === "rouge") {
+                round.miss(hit[1], "Ne mélange pas le blanc avec le rouge !");
+                return false;
+              }
+              if (colorId !== it.color && !(it.isWhite && colorId === "blanc")) {
+                round.miss(hit[1], "Ce n'est pas la bonne couleur !");
+                return false;
+              }
+              return put(colorId);
+            },
+            onTap: () => {
+              const target = it.isWhite ? "blanc" : it.color;
+              put(target);
+            },
+          });
+          pile.appendChild(d);
+        });
+      }
+      renderPile();
+
+      function checkReady() {
+        const allSorted = remaining.length === 0;
+        nextBtn.disabled = !allSorted;
+        if (allSorted && !cfg.machine) {
+          round.win(root, "Tous les habits sont bien triés !", { delay: 1200 });
+        }
+      }
+
+      nextBtn.onclick = () => {
+        if (phase === "sort") {
+          let ok = true;
+          for (const [cid, items] of Object.entries(baskets)) {
+            if (!LL.isCleanBasket(items, cfg.patterns)) {
+              ok = false;
+              round.miss(basketEls[cid], "Ce panier n'est pas bien trié !");
+              break;
+            }
+          }
+          if (!ok) return;
+          phase = "machine";
+          msg.textContent = "Appuie sur la machine pour lancer le lavage !";
+          nextBtn.style.display = "none";
+          machine.style.cursor = "pointer";
+          machine.onclick = () => {
+            machine.classList.add("run");
+            Jeux.sounds.success();
+            round.say("Ça lave... et c'est propre !");
+            round.timeout(() => {
+              machine.classList.remove("run");
+              phase = "hang";
+              msg.textContent = "Étends les habits propres !";
+              Object.values(baskets).flat().forEach((it) => {
+                const d = el("div", "cloth", it.e);
+                d.style.borderColor = it.hex;
+                line.appendChild(d);
+              });
+              basketsEl.style.display = "none";
+              pile.style.display = "none";
+              round.timeout(() => round.win(root, "Le linge est propre et bien étendu !", { delay: 1000 }), 1200);
+            }, 1500);
+          };
+        }
+      };
+
+      round.setHintTarget(() => {
+        if (remaining.length) return clothEls[remaining[0].id];
+        if (phase === "sort") return nextBtn;
+        if (phase === "machine") return machine;
+        return null;
+      });
+
+      if (round.index === 0) round.say("Les habits sont par terre ! Trie-les par couleur dans les paniers.");
+    }
+
+    Kit.game({
+      id: "laverie",
+      title: "La Laverie des habits",
+      icon: "🧺",
+      bg: "linear-gradient(160deg, #e7f5ff, #d0ebff)",
+      instruction: () => "Trie les habits par couleur, puis lave-les et étends-les !",
+      levels: LL.LEVELS,
+      start,
+    });
+  </script>
+</body>
+</html>

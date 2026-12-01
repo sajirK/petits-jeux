@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Le Train des formes</title>
+  <link rel="stylesheet" href="../../css/common.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/tokens.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/kit.css?v=2.1.1" />
+  <style>
+    .station { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 700px; }
+    .model-track, .player-track { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; min-height: 80px; align-items: center; }
+    .model-track { background: rgba(255,255,255,0.5); border-radius: var(--r-lg); padding: 10px; }
+    .model-track.hidden { opacity: 0.15; filter: blur(4px); pointer-events: none; }
+    .wagon { width: clamp(56px, 13vmin, 84px); height: clamp(56px, 13vmin, 84px); border-radius: 14px; display: grid; place-items: center; font-size: clamp(28px, 7vmin, 48px); box-shadow: var(--sh-2); background: #fff; }
+    .loco { font-size: clamp(40px, 10vmin, 64px); }
+    .choices { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+    .choice { width: clamp(64px, 14vmin, 90px); height: clamp(64px, 14vmin, 90px); border-radius: 16px; background: #fff; box-shadow: var(--sh-2); font-size: clamp(30px, 8vmin, 50px); display: grid; place-items: center; cursor: pointer; }
+    .choice.used { opacity: 0.3; pointer-events: none; }
+    .player-track { border: 4px dashed #adb5bd; border-radius: var(--r-lg); padding: 10px; min-width: 60%; transition: background var(--t-med); }
+    .player-track.hot { background: rgba(81, 207, 102, 0.15); border-color: var(--c-success); }
+    .go { margin-top: 8px; padding: 12px 28px; border-radius: 999px; background: #51cf66; color: #fff; font-weight: 700; font-size: 18px; border: none; cursor: pointer; box-shadow: var(--sh-2); }
+    .go:disabled { opacity: 0.4; }
+  </style>
+</head>
+<body>
+  <script src="../../js/common.js?v=2.1.1"></script>
+  <script src="../../js/kit/levels.js?v=2.1.1"></script>
+  <script src="../../js/kit/kit.js?v=2.1.1"></script>
+  <script src="logic.js?v=2.1.1"></script>
+  <script>
+    const TL = TrainLogic;
+
+    function start(round) {
+      const el = Kit.ui.el;
+      const cfg = TL.LEVELS[round.level];
+      const seq = TL.model(round.level);
+      const player = [];
+
+      const station = el("div", "station");
+      const label = el("div", "", "Modèle du chef de gare :");
+      label.style.fontSize = "16px";
+      const modelTrack = el("div", "model-track");
+      const loco = el("div", "loco", "🚂");
+      modelTrack.appendChild(loco);
+      seq.forEach((w) => {
+        const v = el("div", "wagon", w.e);
+        v.style.border = `4px solid ${w.color}`;
+        modelTrack.appendChild(v);
+      });
+
+      const playerTrack = el("div", "player-track");
+      playerTrack.appendChild(el("div", "loco", "🚂"));
+      const choices = el("div", "choices");
+      const goBtn = el("button", "go", "Le train part !");
+      goBtn.disabled = true;
+
+      station.append(label, modelTrack, playerTrack, choices, goBtn);
+      round.stage.appendChild(station);
+
+      if (cfg.memory) {
+        round.timeout(() => {
+          modelTrack.classList.add("hidden");
+          round.say("Le modèle a disparu ! Reconstitue le train de mémoire.");
+        }, 3000);
+      }
+
+      // Choix = les wagons du modèle dans le désordre + éventuellement un distracteur
+      const options = TL.shuffle([...seq]);
+      const choiceEls = {};
+      options.forEach((w) => {
+        const b = el("button", "choice", w.e);
+        b.style.border = `4px solid ${w.color}`;
+        choiceEls[w.key] = b;
+        const add = () => {
+          if (b.classList.contains("used")) return;
+          b.classList.add("used");
+          player.push(w);
+          const v = el("div", "wagon", w.e);
+          v.style.border = `4px solid ${w.color}`;
+          v.onclick = () => {
+            // retirer
+            const idx = player.indexOf(w);
+            if (idx >= 0) {
+              player.splice(idx, 1);
+              b.classList.remove("used");
+              v.remove();
+              goBtn.disabled = player.length !== seq.length;
+              Jeux.sounds.pop();
+            }
+          };
+          playerTrack.appendChild(v);
+          Jeux.sounds.pop();
+          goBtn.disabled = player.length !== seq.length;
+        };
+        Kit.drag(b, {
+          ghost: w.e,
+          onMove: (pt) => playerTrack.classList.toggle("hot", Kit.over(playerTrack, pt, 20)),
+          onDrop: (pt) => {
+            playerTrack.classList.remove("hot");
+            if (!Kit.over(playerTrack, pt, 20)) return false;
+            add();
+            return true;
+          },
+          onTap: add,
+        });
+        choices.appendChild(b);
+      });
+
+      goBtn.onclick = () => {
+        if (TL.check(seq, player)) {
+          round.win(station, "Le train part parfaitement !", { delay: 1500 });
+          Jeux.sounds.win();
+        } else {
+          round.miss(playerTrack, "L'ordre n'est pas le bon. Regarde bien le modèle !");
+          // reset player
+          while (playerTrack.children.length > 1) playerTrack.lastChild.remove();
+          player.length = 0;
+          Object.values(choiceEls).forEach((b) => b.classList.remove("used"));
+          goBtn.disabled = true;
+          if (cfg.memory) modelTrack.classList.remove("hidden");
+        }
+      };
+
+      round.setHintTarget(() => {
+        if (player.length < seq.length) {
+          const next = seq[player.length];
+          return choiceEls[next.key] || null;
+        }
+        return goBtn;
+      });
+
+      if (round.index === 0) round.say("Regarde le train modèle, puis charge les wagons dans le même ordre !");
+    }
+
+    Kit.game({
+      id: "train",
+      title: "Le Train des formes",
+      icon: "🚂",
+      bg: "linear-gradient(160deg, #d0ebff, #a5d8ff)",
+      instruction: () => "Charge les wagons dans le même ordre que le modèle du chef de gare !",
+      levels: TL.LEVELS,
+      start,
+    });
+  </script>
+</body>
+</html>

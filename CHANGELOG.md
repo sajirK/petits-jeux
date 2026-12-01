@@ -1,5 +1,15 @@
 # Journal des versions
 
+## 2.2.0 — 2026-12-01
+
+- Six nouveaux jeux :
+  - 🧺 La Laverie des habits (trier, laver, étendre)
+  - 🛒 Le Marché (courses + pièces)
+  - 🐠 L’Aquarium (nourrir les poissons)
+  - 🚂 Le Train des formes (ordre et mémoire)
+  - 🧥 La Météo magique (habiller selon le temps)
+  - 🥁 L’Orchestre des animaux (suite visuelle et sonore)
+
 ## 2.1.1 — 2026-11-30
 
 - Trois nouveaux jeux : Cuisine des Animaux, Pompiers de la Forêt, Super Vétérinaire

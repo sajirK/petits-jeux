@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>L’Orchestre des animaux</title>
+  <link rel="stylesheet" href="../../css/common.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/tokens.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/kit.css?v=2.1.1" />
+  <style>
+    .stage-orch { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: clamp(12px, 3vmin, 22px); width: min(90vw, 420px); }
+    .grid.four { grid-template-columns: repeat(2, 1fr); }
+    .pad { border-radius: 24px; font-size: clamp(48px, 12vmin, 90px); aspect-ratio: 1; display: grid; place-items: center; box-shadow: 0 8px 0 rgba(0,0,0,0.25); filter: brightness(0.8); transition: filter 0.1s, transform 0.1s; touch-action: none; }
+    .pad.lit { filter: brightness(1.25); transform: scale(1.06); box-shadow: 0 0 30px 8px rgba(255,255,255,0.5), 0 8px 0 rgba(0,0,0,0.25); }
+    .ear { font-size: clamp(36px, 8vmin, 56px); }
+    .dots { display: flex; gap: 8px; }
+    .dots i { width: 16px; height: 16px; border-radius: 50%; background: rgba(255,255,255,0.3); }
+    .dots i.on { background: #ffd166; }
+  </style>
+</head>
+<body>
+  <script src="../../js/common.js?v=2.1.1"></script>
+  <script src="../../js/kit/levels.js?v=2.1.1"></script>
+  <script src="../../js/kit/kit.js?v=2.1.1"></script>
+  <script src="logic.js?v=2.1.1"></script>
+  <script>
+    const OL = OrchestreLogic;
+
+    function start(round) {
+      const el = Kit.ui.el;
+      const cfg = OL.LEVELS[round.level];
+      const seq = OL.sequence(cfg.length, cfg.animals);
+      let pos = 0, listening = false;
+
+      const wrap = el("div", "stage-orch");
+      const ear = el("button", "ear", "👂");
+      const dots = el("div", "dots");
+      const grid = el("div", "grid");
+      wrap.append(ear, dots, grid);
+      round.stage.appendChild(wrap);
+
+      const showDots = () => {
+        dots.innerHTML = seq.map((_, i) => `<i class="${i < pos ? "on" : ""}"></i>`).join("");
+      };
+      showDots();
+
+      const pads = OL.ANIMALS.slice(0, cfg.animals).map((a, i) => {
+        const b = el("button", "pad", a.e);
+        b.style.background = a.color;
+        b.addEventListener("pointerdown", (e) => { e.preventDefault(); press(i); });
+        grid.appendChild(b);
+        return b;
+      });
+
+      function light(i, ms = 350) {
+        pads[i].classList.add("lit");
+        const a = OL.ANIMALS[i];
+        Jeux.sounds.bell(a.f, 0, 0.28, ms / 500);
+        round.timeout(() => pads[i].classList.remove("lit"), ms);
+      }
+
+      const wait = (ms) => new Promise((r) => round.timeout(r, ms));
+
+      async function play() {
+        listening = false;
+        ear.textContent = "👂";
+        await wait(600);
+        for (const i of seq) {
+          light(i, cfg.speed * 0.7);
+          await wait(cfg.speed);
+        }
+        pos = 0;
+        showDots();
+        listening = true;
+        ear.textContent = "🎹";
+      }
+
+      ear.onclick = () => { if (listening || true) play(); };
+
+      function press(i) {
+        if (!listening) return;
+        light(i, 220);
+        if (i === seq[pos]) {
+          pos++;
+          showDots();
+          if (pos === seq.length) {
+            listening = false;
+            round.win(grid, cfg.length >= 4 ? "Quelle mémoire !" : "", { delay: 1500 });
+          }
+        } else {
+          listening = false;
+          round.miss(pads[i], "Écoute encore !");
+          round.timeout(play, 1600);
+        }
+      }
+
+      round.setHintTarget(() => (listening ? pads[seq[pos]] : null));
+
+      round.timeout(() => {
+        if (round.index === 0) round.say("Écoute la suite des animaux, puis rejoue-la dans le même ordre !");
+        play();
+      }, round.index === 0 ? 2800 : 500);
+    }
+
+    Kit.game({
+      id: "orchestre",
+      title: "L’Orchestre des animaux",
+      icon: "🥁",
+      bg: "radial-gradient(circle at 50% 20%, #5f3dc4, #1a0533)",
+      instruction: () => "Écoute la suite jouée par les animaux, puis rejoue-la dans le même ordre !",
+      levels: OL.LEVELS,
+      start,
+    });
+  </script>
+</body>
+</html>

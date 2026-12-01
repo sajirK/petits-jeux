@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Le Marché</title>
+  <link rel="stylesheet" href="../../css/common.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/tokens.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/kit.css?v=2.1.1" />
+  <style>
+    .shop { flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: 720px; }
+    .client { display: flex; align-items: center; gap: 12px; }
+    .face { font-size: clamp(52px, 12vmin, 88px); line-height: 1; }
+    .bubble { background: #fff; border-radius: var(--r-md); padding: 8px 14px; box-shadow: var(--sh-2); cursor: pointer; max-width: 70vw; text-align: center; }
+    .bubble b { font-size: clamp(18px, 4.5vmin, 28px); }
+    .stall { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 8px; }
+    .item { width: clamp(64px, 14vmin, 90px); height: clamp(64px, 14vmin, 90px); border-radius: 18px; background: #fff; box-shadow: var(--sh-2); font-size: clamp(32px, 8vmin, 52px); display: grid; place-items: center; cursor: pointer; position: relative; }
+    .item .qty { position: absolute; bottom: 2px; right: 4px; font-size: 14px; background: #ffd166; border-radius: 10px; padding: 0 5px; font-weight: 700; }
+    .basket-zone { min-height: clamp(70px, 14vmin, 100px); width: min(92vw, 480px); background: #f8f0e3; border: 4px dashed #c9a86c; border-radius: var(--r-lg); display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-items: center; padding: 8px; transition: background var(--t-med); }
+    .basket-zone.hot { background: rgba(81, 207, 102, 0.2); border-color: var(--c-success); }
+    .basket-item { font-size: clamp(28px, 7vmin, 44px); position: relative; }
+    .basket-item .n { position: absolute; bottom: -2px; right: -4px; font-size: 13px; background: #ff6b6b; color: #fff; border-radius: 50%; width: 18px; height: 18px; display: grid; place-items: center; font-weight: 700; }
+    .coins { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+    .coin { width: clamp(56px, 12vmin, 76px); height: clamp(56px, 12vmin, 76px); border-radius: 50%; background: linear-gradient(145deg, #ffd166, #f4a261); box-shadow: var(--sh-2); font-size: clamp(22px, 5vmin, 32px); font-weight: 800; display: grid; place-items: center; cursor: pointer; color: #5c3d1e; }
+    .coin.big { background: linear-gradient(145deg, #a0c4ff, #4cc9f0); color: #1a3a5c; }
+    .paid { font-size: clamp(20px, 5vmin, 32px); font-weight: 700; min-height: 1.4em; text-align: center; }
+    .actions { display: flex; gap: 12px; margin-top: 8px; }
+    .btn { padding: 10px 20px; border-radius: 999px; background: #51cf66; color: #fff; font-weight: 700; font-size: clamp(16px, 4vmin, 22px); box-shadow: var(--sh-2); border: none; cursor: pointer; }
+    .btn:disabled { opacity: 0.45; }
+    .btn.secondary { background: #868e96; }
+    .change-zone { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 50px; }
+  </style>
+</head>
+<body>
+  <script src="../../js/common.js?v=2.1.1"></script>
+  <script src="../../js/kit/levels.js?v=2.1.1"></script>
+  <script src="../../js/kit/kit.js?v=2.1.1"></script>
+  <script src="logic.js?v=2.1.1"></script>
+  <script>
+    const ML = MarcheLogic;
+
+    function start(round) {
+      const el = Kit.ui.el;
+      const o = ML.order(round.level);
+      const basket = {}; // id -> qty
+      let paid = 0;
+      let phase = "shop"; // shop | pay | change
+
+      const shop = el("div", "shop");
+      const client = el("div", "client");
+      const face = el("div", "face", o.client);
+      const bubble = el("button", "bubble");
+      bubble.innerHTML = `<b>${ML.speech(o)}</b>`;
+      bubble.onclick = () => round.say(ML.speech(o));
+      client.append(face, bubble);
+
+      const stall = el("div", "stall");
+      const zone = el("div", "basket-zone");
+      const paidEl = el("div", "paid");
+      const actions = el("div", "actions");
+      const coinsEl = el("div", "coins");
+      const changeZone = el("div", "change-zone");
+
+      shop.append(client, stall, zone, paidEl, coinsEl, changeZone, actions);
+      round.stage.appendChild(shop);
+
+      // Articles disponibles (ceux de la commande + quelques distracteurs)
+      const available = ML.shuffle([...o.items.map((it) => it.id), ...ML.ARTICLES.map((a) => a.id)]).slice(0, Math.min(6, 3 + o.items.length));
+      const unique = [...new Set(available)];
+      unique.forEach((id) => {
+        const art = ML.ARTICLES.find((a) => a.id === id);
+        const btn = el("button", "item", art.e);
+        btn.setAttribute("aria-label", art.name);
+        const add = () => {
+          if (phase !== "shop") return;
+          basket[id] = (basket[id] || 0) + 1;
+          Jeux.sounds.pop();
+          renderBasket();
+          round.say(art.name);
+        };
+        Kit.drag(btn, {
+          ghost: art.e,
+          onMove: (pt) => zone.classList.toggle("hot", Kit.over(zone, pt, 20)),
+          onDrop: (pt) => {
+            zone.classList.remove("hot");
+            if (!Kit.over(zone, pt, 20)) return false;
+            add();
+            return true;
+          },
+          onTap: add,
+        });
+        stall.appendChild(btn);
+      });
+
+      function renderBasket() {
+        zone.innerHTML = "";
+        Object.entries(basket).forEach(([id, q]) => {
+          if (q <= 0) return;
+          const art = ML.ARTICLES.find((a) => a.id === id);
+          const d = el("div", "basket-item", art.e);
+          if (q > 1) {
+            const n = el("span", "n", String(q));
+            d.appendChild(n);
+          }
+          d.onclick = () => {
+            if (phase !== "shop") return;
+            basket[id]--;
+            if (basket[id] <= 0) delete basket[id];
+            Jeux.sounds.pop();
+            renderBasket();
+          };
+          zone.appendChild(d);
+        });
+        if (!Object.keys(basket).length) zone.innerHTML = "<span style='opacity:.5;font-size:14px'>Panier</span>";
+      }
+      renderBasket();
+
+      const validateBtn = el("button", "btn", "C'est bon !");
+      actions.appendChild(validateBtn);
+
+      function goPay() {
+        if (!ML.checkBasket(o.items, basket)) {
+          round.miss(zone, "Ce n'est pas exactement ce que le client a demandé.");
+          return;
+        }
+        if (!o.pay) {
+          // Pas de paiement : victoire
+          face.textContent = o.client;
+          face.style.animation = "k-good 0.5s ease";
+          round.win(client, "Merci beaucoup !", { delay: 1400 });
+          return;
+        }
+        phase = "pay";
+        stall.style.display = "none";
+        zone.style.display = "none";
+        validateBtn.style.display = "none";
+        paidEl.textContent = `À payer : ${o.total} €`;
+        round.say(`Ça fait ${o.total} euros. Donne les pièces !`);
+        // Pièces de 1
+        for (let i = 0; i < 8; i++) {
+          const c = el("button", "coin", "1€");
+          c.onclick = () => {
+            if (phase !== "pay") return;
+            paid++;
+            Jeux.sounds.step(Math.min(11, paid));
+            paidEl.textContent = `Tu as donné : ${paid} €  (il faut ${o.total} €)`;
+            if (paid === o.total) {
+              if (o.change) {
+                phase = "change";
+                paidEl.textContent = `Le client donne ${o.given} €. Rends ${o.expectedChange} € !`;
+                round.say(`Le client te donne ${o.given} euros. Rends-lui ${o.expectedChange} euro${o.expectedChange > 1 ? "s" : ""} !`);
+                coinsEl.innerHTML = "";
+                changeZone.innerHTML = "";
+                let changeGiven = 0;
+                for (let j = 0; j < 6; j++) {
+                  const cc = el("button", "coin", "1€");
+                  cc.onclick = () => {
+                    changeGiven++;
+                    Jeux.sounds.pop();
+                    changeZone.textContent = `Rendu : ${changeGiven} €`;
+                    if (changeGiven === o.expectedChange) {
+                      round.win(client, "Parfait, le compte est bon !", { delay: 1400 });
+                    } else if (changeGiven > o.expectedChange) {
+                      round.miss(changeZone, "C'est trop !");
+                      changeGiven = 0;
+                      changeZone.textContent = "";
+                    }
+                  };
+                  coinsEl.appendChild(cc);
+                }
+              } else {
+                round.win(client, "Merci, au revoir !", { delay: 1400 });
+              }
+            } else if (paid > o.total) {
+              round.miss(paidEl, "C'est trop d'argent !");
+              paid = 0;
+              paidEl.textContent = `À payer : ${o.total} €`;
+            }
+          };
+          coinsEl.appendChild(c);
+        }
+      }
+
+      validateBtn.onclick = goPay;
+
+      round.setHintTarget(() => {
+        if (phase === "shop") {
+          // Cherche un article manquant
+          for (const it of o.items) {
+            if ((basket[it.id] || 0) < it.qty) {
+              const btn = [...stall.children].find((b) => b.getAttribute("aria-label") === it.name);
+              return btn || zone;
+            }
+          }
+          return validateBtn;
+        }
+        if (phase === "pay") return coinsEl.firstChild;
+        return coinsEl.firstChild;
+      });
+
+      if (round.index === 0) round.say("Le client te demande quelque chose. Mets les bons articles dans le panier !");
+      else round.say(ML.speech(o));
+    }
+
+    Kit.game({
+      id: "marche",
+      title: "Le Marché",
+      icon: "🛒",
+      bg: "linear-gradient(160deg, #fff3bf, #ffd8a8)",
+      instruction: () => "Prends exactement ce que le client demande, puis paie avec les pièces !",
+      levels: ML.LEVELS,
+      start,
+    });
+  </script>
+</body>
+</html>

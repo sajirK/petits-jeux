@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>La Météo magique</title>
+  <link rel="stylesheet" href="../../css/common.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/tokens.css?v=2.1.1" />
+  <link rel="stylesheet" href="../../css/kit.css?v=2.1.1" />
+  <style>
+    .scene { flex: 1; min-height: 0; width: min(96vw, 640px); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .sky { width: 100%; border-radius: var(--r-lg); padding: 16px; text-align: center; font-size: clamp(48px, 12vmin, 80px); transition: background 0.6s; }
+    .animal { font-size: clamp(64px, 16vmin, 110px); line-height: 1; position: relative; }
+    .worn { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; min-height: 40px; }
+    .worn span { font-size: clamp(28px, 7vmin, 44px); }
+    .closet { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+    .cloth { width: clamp(64px, 14vmin, 90px); height: clamp(64px, 14vmin, 90px); border-radius: 18px; background: #fff; box-shadow: var(--sh-2); font-size: clamp(32px, 8vmin, 50px); display: grid; place-items: center; cursor: pointer; }
+    .cloth.used { opacity: 0.35; }
+    .validate { margin-top: 8px; padding: 12px 24px; border-radius: 999px; background: #51cf66; color: #fff; font-weight: 700; border: none; cursor: pointer; box-shadow: var(--sh-2); font-size: 18px; }
+    .msg { min-height: 1.4em; text-align: center; font-size: clamp(16px, 4vmin, 22px); }
+  </style>
+</head>
+<body>
+  <script src="../../js/common.js?v=2.1.1"></script>
+  <script src="../../js/kit/levels.js?v=2.1.1"></script>
+  <script src="../../js/kit/kit.js?v=2.1.1"></script>
+  <script src="logic.js?v=2.1.1"></script>
+  <script>
+    const HL = HabitsLogic;
+
+    function start(round) {
+      const el = Kit.ui.el;
+      let s = HL.setup(round.level);
+      const worn = [];
+      const cfg = HL.LEVELS[round.level];
+
+      const scene = el("div", "scene");
+      const sky = el("div", "sky", s.weather.e);
+      sky.style.background = s.weather.id === "soleil" ? "#ffe066" : s.weather.id === "neige" ? "#dbe4ff" : s.weather.id === "pluie" ? "#adb5bd" : "#c5f6fa";
+      const animal = el("div", "animal", "🐻");
+      const wornEl = el("div", "worn");
+      const msg = el("div", "msg", s.weather.text);
+      const closet = el("div", "closet");
+      const validate = el("button", "validate", "C'est bon !");
+
+      scene.append(sky, animal, wornEl, msg, closet, validate);
+      round.stage.appendChild(scene);
+
+      function renderWorn() {
+        wornEl.innerHTML = worn.map((id) => `<span>${HL.CLOTHES[id].e}</span>`).join("");
+      }
+
+      const clothEls = {};
+      s.clothes.forEach((id) => {
+        const c = HL.CLOTHES[id];
+        const b = el("button", "cloth", c.e);
+        clothEls[id] = b;
+        b.onclick = () => {
+          if (b.classList.contains("used")) {
+            // retirer
+            const idx = worn.indexOf(id);
+            if (idx >= 0) {
+              worn.splice(idx, 1);
+              b.classList.remove("used");
+              Jeux.sounds.pop();
+              renderWorn();
+            }
+            return;
+          }
+          worn.push(id);
+          b.classList.add("used");
+          Jeux.sounds.pop();
+          renderWorn();
+          round.say(c.name);
+        };
+        closet.appendChild(b);
+      });
+
+      validate.onclick = () => {
+        if (HL.check(s.required, worn)) {
+          animal.textContent = "🐻";
+          round.win(scene, "Parfait, il est bien habillé !", { delay: 1400 });
+        } else {
+          round.miss(animal, "Ce n'est pas la bonne tenue pour ce temps-là.");
+          // reset
+          worn.length = 0;
+          Object.values(clothEls).forEach((b) => b.classList.remove("used"));
+          renderWorn();
+        }
+      };
+
+      // Expert : météo change au milieu
+      if (cfg.change && round.index > 0) {
+        round.timeout(() => {
+          const other = HL.WEATHERS.find((w) => w.id !== s.weather.id) || HL.WEATHERS[0];
+          s = { ...s, weather: other, required: other.need.slice(0, s.required.length || 1) };
+          sky.textContent = other.e;
+          sky.style.background = other.id === "soleil" ? "#ffe066" : other.id === "neige" ? "#dbe4ff" : "#adb5bd";
+          msg.textContent = "Oh ! Le temps a changé ! " + other.text;
+          round.say("Attention, le temps a changé ! Habille-le autrement.");
+          worn.length = 0;
+          Object.values(clothEls).forEach((b) => b.classList.remove("used"));
+          renderWorn();
+        }, 4000);
+      }
+
+      round.setHintTarget(() => {
+        const missing = s.required.find((r) => !worn.includes(r));
+        if (missing) return clothEls[missing];
+        return validate;
+      });
+
+      if (round.index === 0) round.say("Regarde le temps qu'il fait, et mets le bon habit à l'ourson !");
+      else round.say(s.weather.text);
+    }
+
+    Kit.game({
+      id: "habits",
+      title: "La Météo magique",
+      icon: "🧥",
+      bg: "linear-gradient(160deg, #a5d8ff, #d0ebff)",
+      instruction: () => "Habille l'ourson selon le temps qu'il fait !",
+      levels: HL.LEVELS,
+      start,
+    });
+  </script>
+</body>
+</html>
